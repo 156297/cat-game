@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🐱 手绘涂鸦猫咪养成记</title>
+<style>
+/* ============ 全局手绘涂鸦风格 ============ */
+:root {
+  --bg-cream: #fdf6ec;
+  --bg-mint: #e8f5e9;
+  --orange: #f4a460;
+  --pink: #f8c8d8;
+  --white: #fffef9;
+  --brown: #8b6914;
+  --dark: #4a3728;
+  --blue: #87ceeb;
+  --purple: #c9b1d9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+@import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@300;400;700&display=swap');
+
+body {
+  font-family: 'Gaegu', 'Comic Sans MS', 'KaiTi', cursive, sans-serif;
+  background: var(--bg-cream);
+  min-height: 100vh;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 1.5s ease;
+}
+
+/* 手绘SVG滤镜 */
+.hand-drawn {
+  filter: url(#handDrawnFilter);
+}
+
+/* 天气背景 */
+body.morning { background: linear-gradient(180deg, #fff3e0 0%, #fff8e1 50%, #e8f5e9 100%); }
+body.noon { background: linear-gradient(180deg, #e3f2fd 0%, #bbdefb 30%, #e8f5e9 100%); }
+body.evening { background: linear-gradient(180deg, #fce4ec 0%, #e1bee7 40%, #ffccbc 100%); }
+body.night { background: linear-gradient(180deg, #1a237e 0%, #283593 30%, #1b1b2f 100%); }
+body.night { color: #e0e0e0; }
+
+body.raining::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(transparent 0px, rgba(100,150,255,0.08) 2px, transparent 4px);
+  pointer-events: none; z-index: 1000;
+  animation: rainDrop 0.3s linear infinite;
+}
+@keyframes rainDrop {
+  from { background-position: 0 0; }
+  to { background-position: 20px 40px; }
+}
+
+/* SVG滤镜 */
+.hidden-svg { position: absolute; width: 0; height: 0; }
+
+/* ============ 品种选择界面 ============ */
+.breed-select {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--bg-cream);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 2000;
+  padding: 20px;
+  transition: opacity 0.5s, transform 0.5s;
+}
+.breed-select.hidden { opacity: 0; transform: scale(1.1); pointer-events: none; }
+.breed-select h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  color: var(--brown);
+  margin-bottom: 10px;
+  text-shadow: 2px 2px 0 rgba(255,200,150,0.5);
+  animation: wobble 3s ease-in-out infinite;
+}
+@keyframes wobble {
+  0%,100% { transform: rotate(-1deg); }
+  50% { transform: rotate(1deg); }
+}
+.breed-subtitle {
+  font-size: clamp(14px, 2.5vw, 18px);
+  color: #a08860;
+  margin-bottom: 30px;
+}
+.breed-cards {
+  display: flex; flex-wrap: wrap; gap: 20px;
+  justify-content: center; max-width: 800px;
+}
+.breed-card {
+  width: 160px; padding: 20px 15px;
+  background: var(--white);
+  border: 3px solid #d4b896;
+  border-radius: 20px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.3s;
+  position: relative;
+  box-shadow: 3px 3px 0 rgba(139,105,20,0.15);
+}
+.breed-card::before {
+  content: ''; position: absolute; top: 3px; left: 5px; right: 5px; bottom: 3px;
+  border: 2px dashed #e8d5c4; border-radius: 16px; pointer-events: none;
+}
+.breed-card:hover { transform: translateY(-5px) rotate(-2deg); box-shadow: 5px 5px 0 rgba(139,105,20,0.2); }
+.breed-card:active { transform: scale(0.95); }
+.breed-card .cat-preview { font-size: 60px; margin-bottom: 10px; }
+.breed-card .breed-name { font-size: 20px; font-weight: 700; color: var(--brown); }
+.breed-card .breed-tag { font-size: 13px; color: #a08860; margin: 5px 0; }
+.breed-card .breed-pref { font-size: 12px; color: #c0a080; font-style: italic; }
+
+/* ============ 主界面 ============ */
+.main-app { display: none; flex-direction: column; min-height: 100vh; position: relative; }
+.main-app.active { display: flex; }
+
+/* 顶部栏 */
+.top-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 20px; flex-wrap: wrap; gap: 8px;
+}
+.top-btn {
+  background: var(--white);
+  border: 2.5px solid #d4b896;
+  border-radius: 25px;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 15px; cursor: pointer;
+  color: var(--brown);
+  transition: all 0.2s;
+  box-shadow: 2px 2px 0 rgba(139,105,20,0.1);
+}
+.top-btn:hover { background: #fff3e0; transform: scale(1.05); }
+.top-btn:active { transform: scale(0.95); }
+.top-btn .emoji { margin-right: 4px; }
+
+/* 进度条区域 */
+.bars-area {
+  padding: 0 20px; display: flex; flex-direction: column; gap: 6px;
+  max-width: 500px; margin: 0 auto; width: 100%;
+}
+.bar-label {
+  font-size: 14px; color: var(--brown); display: flex; justify-content: space-between;
+}
+.bar-track {
+  height: 16px; background: #f0e6d3;
+  border: 2px solid #d4b896; border-radius: 20px;
+  overflow: hidden; position: relative;
+}
+.bar-track::before {
+  content: ''; position: absolute; top: 0; left: 0; bottom: 0;
+  border-radius: 20px; transition: width 0.5s ease;
+}
+.bar-track.hunger::before { background: repeating-linear-gradient(45deg, #f4a460, #f4a460 4px, #ffb347 4px, #ffb347 8px); }
+.bar-track.happy::before { background: repeating-linear-gradient(45deg, #f8c8d8, #f8c8d8 4px, #ffb6c1 4px, #ffb6c1 8px); }
+
+/* 猫咪区域 */
+.cat-area {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  position: relative; min-height: 320px;
+}
+
+/* ============ 猫咪CSS绘制 ============ */
+.cat-container {
+  position: relative; cursor: pointer;
+  transition: transform 0.3s;
+}
+.cat-container.bouncing { animation: catBounce 0.5s ease; }
+.cat-container.rolling { animation: catRoll 0.8s ease; }
+.cat-container.wobbling { animation: catWobble 0.4s ease; }
+.cat-container.purring { animation: catPurr 0.15s ease infinite; }
+@keyframes catBounce {
+  0%,100% { transform: translateY(0); }
+  30% { transform: translateY(-25px) scale(1.05); }
+  60% { transform: translateY(-10px); }
+}
+@keyframes catRoll {
+  0% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(15deg) scale(1.1); }
+  60% { transform: rotate(-10deg) scale(1.05); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes catWobble {
+  0%,100% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+@keyframes catPurr {
+  0%,100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+
+/* 猫咪身体 */
+.cat-body {
+  width: 140px; height: 100px;
+  background: var(--cat-color, #f4a460);
+  border-radius: 50% 50% 45% 45%;
+  position: relative;
+  border: 3px solid var(--cat-stripe, #e0893e);
+  box-shadow: inset 0 -10px 20px rgba(0,0,0,0.05);
+}
+/* 条纹 */
+.cat-body::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: 50% 50% 45% 45%;
+  background: repeating-linear-gradient(0deg, transparent, transparent 15px, var(--cat-stripe, rgba(0,0,0,0.1)) 15px, var(--cat-stripe, rgba(0,0,0,0.1)) 17px);
+  opacity: var(--stripe-opacity, 0.3);
+  pointer-events: none;
+}
+/* 头部 */
+.cat-head {
+  width: 90px; height: 80px;
+  background: var(--cat-color, #f4a460);
+  border-radius: 50%;
+  position: absolute; top: -50px; left: 50%;
+  transform: translateX(-50%);
+  border: 3px solid var(--cat-stripe, #e0893e);
+  z-index: 2;
+}
+/* 耳朵 */
+.cat-ear-left, .cat-ear-right {
+  width: 0; height: 0;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-bottom: 32px solid var(--cat-color, #f4a460);
+  position: absolute; top: -25px;
+}
+.cat-ear-left { left: 5px; transform: rotate(-15deg); }
+.cat-ear-right { right: 5px; transform: rotate(15deg); }
+.cat-ear-left::after, .cat-ear-right::after {
+  content: ''; position: absolute; top: 10px; left: -8px;
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 18px solid #f8c8d8;
+}
+/* 眼睛 */
+.cat-eyes { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; }
+.cat-eye {
+  width: 14px; height: 16px; background: #2c1810; border-radius: 50%;
+  position: relative; transition: all 0.3s;
+}
+.cat-eye::after {
+  content: ''; position: absolute; width: 5px; height: 5px; background: white;
+  border-radius: 50%; top: 3px; left: 3px;
+}
+.cat-container.pleased .cat-eye {
+  height: 3px; border-radius: 3px; margin-top: 6px;
+}
+.cat-container.pleased .cat-eye::after { display: none; }
+/* 鼻子 */
+.cat-nose {
+  width: 10px; height: 8px; background: #f8a0a0;
+  border-radius: 50% 50% 40% 40%;
+  position: absolute; top: 44px; left: 50%; transform: translateX(-50%);
+}
+/* 嘴巴 */
+.cat-mouth {
+  position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+  width: 30px; height: 10px;
+  border-bottom: 2.5px solid #4a3728; border-radius: 0 0 15px 15px;
+}
+.cat-container.pleased .cat-mouth {
+  width: 25px; height: 12px;
+  border-bottom: 2.5px solid #4a3728; border-radius: 0 0 20px 20px;
+  top: 48px;
+}
+/* 腮红 */
+.cat-blush-left, .cat-blush-right {
+  width: 16px; height: 10px; background: rgba(255,150,150,0.5);
+  border-radius: 50%; position: absolute; top: 44px;
+}
+.cat-blush-left { left: 8px; }
+.cat-blush-right { right: 8px; }
+/* 胡须 */
+.cat-whiskers-left, .cat-whiskers-right {
+  position: absolute; top: 42px;
+}
+.cat-whiskers-left { left: -25px; }
+.cat-whiskers-right { right: -25px; }
+.whisker {
+  width: 22px; height: 1.5px; background: #4a3728; border-radius: 1px;
+  margin: 3px 0; transform-origin: right center;
+}
+.cat-whiskers-left .whisker:nth-child(1) { transform: rotate(-10deg); }
+.cat-whiskers-left .whisker:nth-child(2) { transform: rotate(0deg); }
+.cat-whiskers-left .whisker:nth-child(3) { transform: rotate(10deg); }
+.cat-whiskers-right .whisker:nth-child(1) { transform: rotate(10deg); }
+.cat-whiskers-right .whisker:nth-child(2) { transform: rotate(0deg); }
+.cat-whiskers-right .whisker:nth-child(3) { transform: rotate(-10deg); }
+/* 尾巴 */
+.cat-tail {
+  position: absolute; right: -30px; bottom: 20px;
+  width: 50px; height: 12px;
+  background: var(--cat-color, #f4a460);
+  border-radius: 0 20px 20px 0;
+  border: 2.5px solid var(--cat-stripe, #e0893e);
+  transform-origin: left center;
+  animation: tailWag 2s ease-in-out infinite;
+}
+@keyframes tailWag {
+  0%,100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+/* 前爪 */
+.cat-paw-left, .cat-paw-right {
+  width: 28px; height: 20px;
+  background: var(--cat-color, #f4a460);
+  border-radius: 50%;
+  position: absolute; bottom: -5px;
+  border: 2.5px solid var(--cat-stripe, #e0893e);
+}
+.cat-paw-left { left: 20px; }
+.cat-paw-right { right: 20px; }
+
+/* ============ 配饰 ============ */
+.accessory {
+  position: absolute; pointer-events: none; z-index: 10;
+  transition: opacity 0.3s;
+}
+.accessory.bow { /* 蝴蝶结 */
+  top: -70px; left: 50%; transform: translateX(-50%);
+  font-size: 28px;
+}
+.accessory.hat { /* 小帽子 */
+  top: -78px; left: 50%; transform: translateX(-50%);
+  font-size: 32px;
+}
+.accessory.scarf { /* 围巾 */
+  top: -38px; left: 50%; transform: translateX(-50%);
+  font-size: 24px;
+}
+.accessory.earband { /* 猫耳发卡 */
+  top: -60px; left: 50%; transform: translateX(-50%);
+  font-size: 26px;
+}
+.accessory.sunglasses { /* 墨镜 */
+  top: 22px; left: 50%; transform: translateX(-50%);
+  font-size: 30px;
+}
+
+/* ============ 气泡 ============ */
+.speech-bubble {
+  position: absolute; top: -80px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--white);
+  border: 2.5px solid #d4b896;
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+  animation: bubblePop 0.4s ease, bubbleFloat 2s ease forwards;
+  box-shadow: 2px 2px 0 rgba(139,105,20,0.1);
+}
+.speech-bubble::after {
+  content: ''; position: absolute; bottom: -10px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 10px solid #d4b896;
+}
+@keyframes bubblePop {
+  0% { transform: translateX(-50%) scale(0); }
+  60% { transform: translateX(-50%) scale(1.15); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+@keyframes bubbleFloat {
+  0%,80% { opacity: 1; top: -80px; }
+  100% { opacity: 0; top: -120px; }
+}
+
+/* ============ 文字特效 ============ */
+.text-effect {
+  position: absolute; pointer-events: none; z-index: 30;
+  font-size: 20px; font-weight: 700;
+  animation: floatUp 1.5s ease forwards;
+  color: #f4a460;
+}
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0) scale(0.5) rotate(-5deg); }
+  30% { opacity: 1; transform: translateY(-20px) scale(1.2) rotate(3deg); }
+  100% { opacity: 0; transform: translateY(-80px) scale(1) rotate(0deg); }
+}
+
+/* 爱心粒子 */
+.heart-particle {
+  position: absolute; pointer-events: none; z-index: 25;
+  font-size: 18px;
+  animation: heartFly 1.5s ease forwards;
+}
+@keyframes heartFly {
+  0% { opacity: 1; transform: translate(0,0) scale(0.3); }
+  50% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1.2); }
+  100% { opacity: 0; transform: translate(calc(var(--dx)*2), calc(var(--dy)*2)) scale(0.5); }
+}
+
+/* ============ 按钮区 ============ */
+.buttons-area {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 12px; padding: 10px 20px 20px;
+}
+.feed-btn {
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--white);
+  border: 3px solid #d4b896;
+  border-radius: 20px;
+  padding: 12px 16px;
+  font-family: inherit; font-size: 14px;
+  cursor: pointer; color: var(--brown);
+  transition: all 0.2s;
+  box-shadow: 2px 2px 0 rgba(139,105,20,0.1);
+  min-width: 70px;
+  position: relative;
+}
+.feed-btn::before {
+  content: ''; position: absolute; top: 2px; left: 4px; right: 4px; bottom: 2px;
+  border: 1.5px dashed #e8d5c4; border-radius: 16px; pointer-events: none;
+}
+.feed-btn:hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 4px 4px 0 rgba(139,105,20,0.15); }
+.feed-btn:active { animation: btnPop 0.3s ease; }
+.feed-btn .btn-icon { font-size: 28px; margin-bottom: 2px; }
+.feed-btn .btn-label { font-size: 13px; }
+@keyframes btnPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.9); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* ============ 日记面板 ============ */
+.diary-panel {
+  position: fixed; top: 0; right: 0; width: 280px; height: 100vh;
+  background: #fffef5;
+  border-left: 3px solid #d4b896;
+  z-index: 1500;
+  transform: translateX(100%);
+  transition: transform 0.4s ease;
+  display: flex; flex-direction: column;
+  box-shadow: -5px 0 20px rgba(0,0,0,0.1);
+  overflow-y: auto;
+}
+.diary-panel.open { transform: translateX(0); }
+.diary-header {
+  padding: 16px; border-bottom: 2px dashed #d4b896;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 18px; color: var(--brown);
+}
+.diary-close {
+  background: none; border: none; font-size: 24px;
+  cursor: pointer; color: var(--brown);
+}
+.diary-list { flex: 1; padding: 12px; overflow-y: auto; }
+.diary-entry {
+  padding: 8px 12px; margin-bottom: 8px;
+  background: var(--white);
+  border: 2px solid #e8d5c4;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  position: relative;
+}
+.diary-entry::before {
+  content: '📝'; position: absolute; top: -10px; left: 10px;
+  font-size: 16px;
+}
+
+/* ============ 换装面板 ============ */
+.dressup-panel {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(100%);
+  background: var(--white);
+  border: 3px solid #d4b896;
+  border-radius: 20px 20px 0 0;
+  padding: 16px; z-index: 1500;
+  transition: transform 0.4s ease;
+  display: flex; gap: 12px; flex-wrap: wrap;
+  justify-content: center; max-width: 400px;
+  box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+}
+.dressup-panel.open { transform: translateX(-50%) translateY(0); }
+.dressup-item {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px; border: 2px solid #e8d5c4; border-radius: 12px;
+  cursor: pointer; font-size: 12px; color: var(--brown);
+  transition: all 0.2s; min-width: 55px;
+  background: var(--white);
+}
+.dressup-item:hover { background: #fff3e0; }
+.dressup-item.locked { opacity: 0.4; cursor: not-allowed; }
+.dressup-item.active { border-color: #f4a460; background: #fff8e1; }
+.dressup-item .di-icon { font-size: 28px; }
+.dressup-close {
+  width: 100%; text-align: center; padding: 8px;
+  background: #f0e6d3; border: 2px solid #d4b896;
+  border-radius: 15px; cursor: pointer; font-family: inherit;
+  font-size: 14px; color: var(--brown);
+}
+
+/* ============ 成就面板 ============ */
+.achievement-panel {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+  background: var(--white);
+  border: 4px solid #d4b896;
+  border-radius: 25px;
+  padding: 24px; z-index: 1600;
+  width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+.achievement-panel.open { transform: translate(-50%, -50%) scale(1); }
+.achievement-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.3); z-index: 1550;
+  display: none;
+}
+.achievement-overlay.show { display: block; }
+.ach-header {
+  font-size: 22px; color: var(--brown); margin-bottom: 16px;
+  text-align: center;
+}
+.ach-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px; margin-bottom: 8px;
+  border: 2px solid #e8d5c4; border-radius: 12px;
+  font-size: 14px; color: var(--brown);
+}
+.ach-item.locked { opacity: 0.5; }
+.ach-stamp { font-size: 30px; }
+.ach-close {
+  display: block; margin: 16px auto 0; padding: 8px 24px;
+  background: #f4a460; color: white; border: none;
+  border-radius: 20px; font-family: inherit; font-size: 16px; cursor: pointer;
+}
+
+/* 解锁成就弹窗 */
+.ach-unlock-toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: #fff8e1; border: 3px solid #f4a460;
+  border-radius: 20px; padding: 12px 24px;
+  z-index: 2000; font-size: 16px;
+  animation: toastIn 0.5s ease, toastOut 0.5s ease 2.5s forwards;
+  color: var(--brown);
+}
+@keyframes toastIn {
+  from { transform: translateX(-50%) translateY(-60px); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+}
+
+/* ============ 访客 ============ */
+.visitor {
+  position: absolute; font-size: 36px;
+  animation: visitorEnter 0.8s ease, visitorIdle 2s ease-in-out infinite 0.8s;
+  cursor: pointer; z-index: 15;
+  transition: transform 0.3s;
+}
+.visitor:hover { transform: scale(1.2); }
+@keyframes visitorEnter {
+  from { transform: translateX(60px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes visitorIdle {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.visitor.leaving { animation: visitorLeave 0.5s ease forwards; }
+@keyframes visitorLeave {
+  to { transform: translateX(-60px); opacity: 0; }
+}
+
+/* 小礼物图标 */
+.gift-icon {
+  position: absolute; font-size: 20px;
+  animation: giftPop 0.5s ease;
+  pointer-events: none;
+}
+@keyframes giftPop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+
+/* ============ 纸箱（下雨时） ============ */
+.cardboard-box {
+  position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  font-size: 70px; z-index: 5;
+  display: none;
+}
+.cardboard-box.show { display: block; animation: boxAppear 0.5s ease; }
+@keyframes boxAppear {
+  from { transform: translateX(-50%) scale(0); }
+  to { transform: translateX(-50%) scale(1); }
+}
+
+/* ============ 小游戏 ============ */
+.minigame-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6); z-index: 1800;
+  display: none; flex-direction: column; align-items: center;
+  justify-content: center;
+}
+.minigame-overlay.active { display: flex; }
+.minigame-area {
+  width: 90%; max-width: 400px; height: 500px;
+  background: linear-gradient(180deg, #87ceeb, #e0f7fa);
+  border: 4px solid #d4b896; border-radius: 20px;
+  position: relative; overflow: hidden;
+}
+.minigame-cat {
+  position: absolute; bottom: 20px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 50px; transition: left 0.05s linear;
+}
+.minigame-fish {
+  position: absolute; font-size: 28px;
+  animation: fishFall linear forwards;
+}
+@keyframes fishFall {
+  from { top: -40px; }
+  to { top: 520px; }
+}
+.minigame-score {
+  position: absolute; top: 10px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 22px; color: var(--brown);
+  background: rgba(255,255,255,0.8);
+  padding: 4px 16px; border-radius: 15px;
+  border: 2px solid #d4b896;
+}
+.minigame-close {
+  margin-top: 16px; padding: 10px 30px;
+  background: #f4a460; color: white; border: none;
+  border-radius: 20px; font-family: inherit; font-size: 16px;
+  cursor: pointer;
+}
+.toy-ball {
+  position: absolute; font-size: 30px;
+  animation: ballBounce 1s ease infinite;
+  cursor: pointer; z-index: 10;
+}
+@keyframes ballBounce {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+
+/* ============ 房间装饰 ============ */
+.room-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5); z-index: 1700;
+  display: none; flex-direction: column;
+}
+.room-overlay.active { display: flex; }
+.room-container {
+  flex: 1; display: flex; flex-direction: column;
+  margin: 20px; background: #fdf6ec;
+  border: 4px solid #d4b896; border-radius: 25px;
+  overflow: hidden;
+}
+.room-area {
+  flex: 1; position: relative;
+  background: var(--room-wall, #fef9e7);
+  background-image: var(--room-wallpaper, none);
+  overflow: hidden;
+  cursor: default;
+}
+.room-floor {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 60px;
+  background: var(--room-floor-color, #d4a76a);
+  background-image: var(--room-floor-pattern, none);
+  border-top: 3px solid #c09050;
+}
+.room-cat {
+  position: absolute; bottom: 65px; left: 50%;
+  font-size: 55px; z-index: 10;
+  transition: left 2s ease, bottom 0.5s ease;
+  pointer-events: none;
+}
+/* 房间家具 */
+.room-furniture {
+  position: absolute; font-size: 40px;
+  cursor: grab; z-index: 8;
+  user-select: none; transition: box-shadow 0.2s;
+}
+.room-furniture:active { cursor: grabbing; }
+.room-furniture.dragging { z-index: 20; opacity: 0.8; }
+.room-furniture.selected { box-shadow: 0 0 0 3px #f4a460; border-radius: 8px; }
+
+.room-toolbar {
+  display: flex; gap: 8px; padding: 12px;
+  flex-wrap: wrap; justify-content: center;
+  background: #fff8e1; border-top: 2px solid #d4b896;
+  max-height: 200px; overflow-y: auto;
+}
+.room-tool-category {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.room-tool-label {
+  font-size: 12px; color: #a08860; text-align: center;
+}
+.room-tool-items {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.room-tool-item {
+  padding: 6px 10px; background: var(--white);
+  border: 2px solid #d4b896; border-radius: 12px;
+  cursor: pointer; font-size: 24px;
+  transition: all 0.2s;
+}
+.room-tool-item:hover { background: #fff3e0; transform: scale(1.1); }
+.room-tool-item:active { transform: scale(0.95); }
+.room-close-btn {
+  padding: 10px 24px; background: #f4a460; color: white;
+  border: none; border-radius: 20px; font-family: inherit;
+  font-size: 16px; cursor: pointer; margin: 8px auto; display: block;
+}
+.room-furniture-count {
+  text-align: center; font-size: 13px; color: #a08860; padding: 4px;
+}
+
+/* ============ 彩虹彩蛋 ============ */
+.rainbow-bg {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(0deg, 
+    rgba(255,0,0,0.06) 0%, rgba(255,165,0,0.06) 14%,
+    rgba(255,255,0,0.06) 28%, rgba(0,255,0,0.06) 42%,
+    rgba(0,0,255,0.06) 57%, rgba(75,0,130,0.06) 71%,
+    rgba(238,130,238,0.06) 85%, rgba(255,0,0,0.06) 100%);
+  animation: rainbowShift 10s linear infinite;
+}
+@keyframes rainbowShift {
+  from { background-position: 0 0; }
+  to { background-position: 0 200px; }
+}
+
+/* ============ 全成就庆祝 ============ */
+.confetti-container {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none; z-index: 3000;
+}
+.confetti {
+  position: absolute; font-size: 24px;
+  animation: confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-50px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+}
+
+/* ============ 装饰涂鸦 ============ */
+.bg-doodle {
+  position: fixed; pointer-events: none; z-index: 0;
+  font-size: 24px; opacity: 0.3;
+  animation: doodleFloat 6s ease-in-out infinite;
+}
+@keyframes doodleFloat {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+/* 响应式 */
+@media (max-width: 600px) {
+  .breed-cards { gap: 12px; }
+  .breed-card { width: 130px; padding: 14px 10px; }
+  .breed-card .cat-preview { font-size: 44px; }
+  .feed-btn { min-width: 55px; padding: 10px 10px; }
+  .feed-btn .btn-icon { font-size: 24px; }
+  .feed-btn .btn-label { font-size: 11px; }
+  .cat-body { width: 110px; height: 78px; }
+  .cat-head { width: 72px; height: 64px; top: -40px; }
+  .diary-panel { width: 250px; }
+  .room-container { margin: 8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- SVG滤镜 -->
+<svg class="hidden-svg">
+  <filter id="handDrawnFilter">
+    <feTurbulence type="turbulence" baseFrequency="0.03" numOctaves="4" result="turbulence"/>
+    <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<!-- ============ 品种选择界面 ============ -->
+<div class="breed-select" id="breedSelect">
+  <h1>🐱 选择你的猫咪伙伴</h1>
+  <p class="breed-subtitle">每只猫都有独特的性格和喜好～</p>
+  <div class="breed-cards">
+    <div class="breed-card" onclick="selectBreed('orange')">
+      <div class="cat-preview">🐈</div>
+      <div class="breed-name">橘猫</div>
+      <div class="breed-tag">🍊 贪吃鬼</div>
+      <div class="breed-pref">最爱罐头和鱼干</div>
+    </div>
+    <div class="breed-card" onclick="selectBreed('calico')">
+      <div class="cat-preview">😺</div>
+      <div class="breed-name">三花猫</div>
+      <div class="breed-tag">👑 小傲娇</div>
+      <div class="breed-pref">喜欢被摸耳朵</div>
+    </div>
+    <div class="breed-card" onclick="selectBreed('cow')">
+      <div class="cat-preview">😼</div>
+      <div class="breed-name">奶牛猫</div>
+      <div class="breed-tag">⚡ 活力满满</div>
+      <div class="breed-pref">对逗猫棒超兴奋</div>
+    </div>
+    <div class="breed-card" onclick="selectBreed('black')">
+      <div class="cat-preview">🐈‍⬛</div>
+      <div class="breed-name">黑猫</div>
+      <div class="breed-tag">🌙 优雅神秘</div>
+      <div class="breed-pref">夜晚和雨天更开心</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div class="main-app" id="mainApp">
+  <!-- 彩虹背景 -->
+  <div class="rainbow-bg" id="rainbowBg" style="display:none;"></div>
+
+  <!-- 顶部按钮栏 -->
+  <div class="top-bar">
+    <button class="top-btn" onclick="toggleDiary()"><span class="emoji">📖</span>心情日记</button>
+    <button class="top-btn" onclick="toggleDressUp()"><span class="emoji">👗</span>换装</button>
+    <button class="top-btn" onclick="openRoom()"><span class="emoji">🏠</span>布置房间</button>
+    <button class="top-btn" onclick="toggleAchievements()"><span class="emoji">🏆</span>成就</button>
+  </div>
+
+  <!-- 进度条 -->
+  <div class="bars-area">
+    <div class="bar-label"><span>🍽️ 饥饿度</span><span id="hungerPercent">50%</span></div>
+    <div class="bar-track hunger"><div style="width:50%;height:100%;" id="hungerBar"></div></div>
+    <div class="bar-label"><span>💖 幸福度</span><span id="happyPercent">50%</span></div>
+    <div class="bar-track happy"><div style="width:50%;height:100%;" id="happyBar"></div></div>
+  </div>
+
+  <!-- 猫咪区域 -->
+  <div class="cat-area" id="catArea">
+    <!-- 纸箱 -->
+    <div class="cardboard-box" id="cardboardBox">📦</div>
+    <!-- 猫咪容器 -->
+    <div class="cat-container" id="catContainer">
+      <div class="cat-body" id="catBody">
+        <div class="cat-head" id="catHead">
+          <div class="cat-ear-left"></div>
+          <div class="cat-ear-right"></div>
+          <div class="cat-eyes">
+            <div class="cat-eye"></div>
+            <div class="cat-eye"></div>
+          </div>
+          <div class="cat-nose"></div>
+          <div class="cat-mouth"></div>
+          <div class="cat-blush-left"></div>
+          <div class="cat-blush-right"></div>
+          <div class="cat-whiskers-left">
+            <div class="whisker"></div><div class="whisker"></div><div class="whisker"></div>
+          </div>
+          <div class="cat-whiskers-right">
+            <div class="whisker"></div><div class="whisker"></div><div class="whisker"></div>
+          </div>
+        </div>
+        <div class="cat-paw-left"></div>
+        <div class="cat-paw-right"></div>
+        <div class="cat-tail"></div>
+      </div>
+      <!-- 配饰 -->
+      <div class="accessory bow" id="accBow" style="display:none;">🎀</div>
+      <div class="accessory hat" id="accHat" style="display:none;">🎩</div>
+      <div class="accessory scarf" id="accScarf" style="display:none;">🧣</div>
+      <div class="accessory earband" id="accEarband" style="display:none;">🐱</div>
+      <div class="accessory sunglasses" id="accSunglasses" style="display:none;">🕶️</div>
+    </div>
+  </div>
+
+  <!-- 喂食按钮 -->
+  <div class="buttons-area">
+    <button class="feed-btn" onclick="feed('fish')"><span class="btn-icon">🐟</span><span class="btn-label">小鱼干</span></button>
+    <button class="feed-btn" onclick="feed('milk')"><span class="btn-icon">🥛</span><span class="btn-label">牛奶</span></button>
+    <button class="feed-btn" onclick="feed('pet')"><span class="btn-icon">🤚</span><span class="btn-label">摸摸头</span></button>
+    <button class="feed-btn" onclick="feed('toy')"><span class="btn-icon">🪶</span><span class="btn-label">逗猫棒</span></button>
+    <button class="feed-btn" onclick="feed('can')"><span class="btn-icon">🥫</span><span class="btn-label">开罐头</span></button>
+  </div>
+</div>
+
+<!-- ============ 日记面板 ============ -->
+<div class="diary-panel" id="diaryPanel">
+  <div class="diary-header">
+    <span>📖 猫咪心情日记</span>
+    <button class="diary-close" onclick="toggleDiary()">✕</button>
+  </div>
+  <div class="diary-list" id="diaryList"></div>
+</div>
+
+<!-- ============ 换装面板 ============ -->
+<div class="dressup-panel" id="dressupPanel">
+  <div class="dressup-item" id="diBow" onclick="toggleAccessory('bow')">
+    <span class="di-icon">🎀</span><span>蝴蝶结</span><small>(5次)</small>
+  </div>
+  <div class="dressup-item" id="diHat" onclick="toggleAccessory('hat')">
+    <span class="di-icon">🎩</span><span>小帽子</span><small>(10次)</small>
+  </div>
+  <div class="dressup-item" id="diScarf" onclick="toggleAccessory('scarf')">
+    <span class="di-icon">🧣</span><span>小围巾</span><small>(15次)</small>
+  </div>
+  <div class="dressup-item" id="diEarband" onclick="toggleAccessory('earband')">
+    <span class="di-icon">🐱</span><span>猫耳发卡</span><small>(20次)</small>
+  </div>
+  <div class="dressup-item" id="diSunglasses" onclick="toggleAccessory('sunglasses')">
+    <span class="di-icon">🕶️</span><span>墨镜</span><small>(25次)</small>
+  </div>
+  <button class="dressup-close" onclick="toggleDressUp()">收起面板 ▲</button>
+</div>
+
+<!-- ============ 成就面板 ============ -->
+<div class="achievement-overlay" id="achOverlay" onclick="toggleAchievements()"></div>
+<div class="achievement-panel" id="achPanel">
+  <div class="ach-header">🏆 猫爪印章收集</div>
+  <div id="achList"></div>
+  <button class="ach-close" onclick="toggleAchievements()">关闭</button>
+</div>
+
+<!-- ============ 小游戏 ============ -->
+<div class="minigame-overlay" id="minigameOverlay">
+  <div class="minigame-area" id="minigameArea">
+    <div class="minigame-score" id="mgScore">🐟 0 / 10</div>
+    <div class="minigame-cat" id="mgCat" style="left:50%;">🐱</div>
+  </div>
+  <button class="minigame-close" onclick="closeMinigame()">退出游戏</button>
+</div>
+
+<!-- ============ 房间装饰 ============ -->
+<div class="room-overlay" id="roomOverlay">
+  <div class="room-container">
+    <div class="room-area" id="roomArea">
+      <div class="room-floor"></div>
+      <div class="room-cat" id="roomCat">🐱</div>
+    </div>
+    <div class="room-furniture-count" id="furnitureCount">家具: 0/15</div>
+    <div class="room-toolbar" id="roomToolbar">
+      <div class="room-tool-category">
+        <div class="room-tool-label">壁纸</div>
+        <div class="room-tool-items" id="wallpaperItems"></div>
+      </div>
+      <div class="room-tool-category">
+        <div class="room-tool-label">地板</div>
+        <div class="room-tool-items" id="floorItems"></div>
+      </div>
+      <div class="room-tool-category">
+        <div class="room-tool-label">家具</div>
+        <div class="room-tool-items" id="furnitureItems"></div>
+      </div>
+      <div class="room-tool-category">
+        <div class="room-tool-label">玩具</div>
+        <div class="room-tool-items" id="toyItems"></div>
+      </div>
+      <div class="room-tool-category">
+        <div class="room-tool-label">摆件</div>
+        <div class="room-tool-items" id="decorItems"></div>
+      </div>
+    </div>
+    <button class="room-close-btn" onclick="closeRoom()">退出房间 🚪</button>
+  </div>
+</div>
+
+<!-- 背景涂鸦装饰 -->
+<div id="bgDoodles"></div>
+
+<script>
+/* ================================================================
+   猫咪养成互动网页 - 完整版
+   包含：品种选择、喂养、日记、换装、小游戏、天气、成就、
+         身体互动、访客、房间装饰、数据持久化
+   ================================================================ */
+
+// ============ 全局状态 ============
+const STATE_KEY = 'cat_game_state_v2';
+let state = {
+  breed: null,
+  feedCount: 0,
+  totalFeedCount: 0,
+  hunger: 50,
+  happy: 50,
+  accessories: { bow: false, hat: false, scarf: false, earband: false, sunglasses: false },
+  achievements: {},
+  diary: [],
+  gifts: [],
+  lastFeedTime: Date.now(),
+  lastFeedType: null,
+  consecutiveFeeds: 0,
+  petCount: 0,
+  fishCaughtTotal: 0,
+  timeSlotsFed: [],
+  roomWallpaper: '',
+  roomFloorColor: '',
+  roomFloorPattern: '',
+  roomFurniture: [], // [{id, type, emoji, x, y}]
+  giftsCollected: []
+};
+
+// 品种配置
+const BREED_CONFIG = {
+  orange: {
+    name: '橘猫', emoji: '🐈',
+    color: '#f4a460', stripe: '#e0893e', stripeOpacity: 0.4,
+    bonuses: { can: 15, fish: 12, milk: 8, pet: 7, toy: 6 },
+    diaryStyle: '贪吃', tailReaction: '喵嗷！！（尾巴炸成鸡毛掸子）'
+  },
+  calico: {
+    name: '三花猫', emoji: '😺',
+    color: '#fef9f0', stripe: '#f4a460', stripeOpacity: 0.15,
+    bonuses: { pet: 15, toy: 8, milk: 8, fish: 7, can: 6 },
+    diaryStyle: '傲娇', tailReaction: '喵！！（尾巴高高翘起，一脸不爽）',
+    spots: true
+  },
+  cow: {
+    name: '奶牛猫', emoji: '😼',
+    color: '#f5f5f5', stripe: '#2c2c2c', stripeOpacity: 0.5,
+    bonuses: { toy: 15, fish: 10, pet: 8, milk: 7, can: 6 },
+    diaryStyle: '活泼', tailReaction: '喵呜！！！（直接弹射起飞）'
+  },
+  black: {
+    name: '黑猫', emoji: '🐈‍⬛',
+    color: '#3d3d3d', stripe: '#1a1a1a', stripeOpacity: 0.2,
+    bonuses: { pet: 10, milk: 10, fish: 8, toy: 8, can: 8 },
+    diaryStyle: '优雅', tailReaction: '喵…（尾巴优雅地甩了一下，眼神不屑）',
+    nightBonus: true
+  }
+};
+
+// 成就定义
+const ACHIEVEMENTS = [
+  { id: 'first_feed', name: '初遇', desc: '第一次喂食', icon: '🐾' },
+  { id: 'consecutive_7', name: '连续照顾', desc: '连续互动7次不中断', icon: '🌟' },
+  { id: 'pet_100', name: '摸头狂魔', desc: '累计摸头100次', icon: '✋' },
+  { id: 'fish_50', name: '鱼干收割机', desc: '接鱼干小游戏中累计接到50个', icon: '🎣' },
+  { id: 'all_timeslots', name: '全天候铲屎官', desc: '在四个时间段都进行过喂食', icon: '🕐' },
+  { id: 'two_accessories', name: '时尚达人', desc: '集齐两件配饰', icon: '👗' },
+  { id: 'gifts_5', name: '社交达人', desc: '集齐5种小礼物', icon: '🎁' },
+  { id: 'all_achievements', name: '完美铲屎官', desc: '解锁全部成就', icon: '👑' }
+];
+
+// ============ 初始化 ============
+function init() {
+  loadState();
+  createBgDoodles();
+  if (state.breed) {
+    startGame();
+  }
+  updateWeather();
+  setInterval(updateWeather, 60000);
+  setInterval(decayStats, 3000);
+  setInterval(trySpawnVisitor, 15000);
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STATE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed };
+      if (!state.roomFurniture) state.roomFurniture = [];
+      if (!state.giftsCollected) state.giftsCollected = [];
+      if (!state.timeSlotsFed) state.timeSlotsFed = [];
+    }
+  } catch(e) { console.log('加载存档失败，使用默认状态'); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch(e) { console.log('保存失败'); }
+}
+
+// ============ 背景涂鸦 ============
+function createBgDoodles() {
+  const container = document.getElementById('bgDoodles');
+  const doodles = ['⭐','🌸','🐟','✨','🦴','🌿','💫','🌺','🐾','🍀','💐','🎵'];
+  let html = '';
+  for (let i = 0; i < 15; i++) {
+    const d = doodles[Math.floor(Math.random() * doodles.length)];
+    const left = Math.random() * 95;
+    const top = Math.random() * 90;
+    const delay = Math.random() * 6;
+    const size = 16 + Math.random() * 24;
+    html += `<span class="bg-doodle" style="left:${left}%;top:${top}%;font-size:${size}px;animation-delay:${delay}s;">${d}</span>`;
+  }
+  container.innerHTML = html;
+}
+
+// ============ 天气与时间 ============
+function updateWeather() {
+  const now = new Date();
+  const hour = now.getHours();
+  const body = document.body;
+  body.classList.remove('morning', 'noon', 'evening', 'night', 'raining');
+  
+  if (hour >= 6 && hour < 12) body.classList.add('morning');
+  else if (hour >= 12 && hour < 18) body.classList.add('noon');
+  else if (hour >= 18 && hour < 21) body.classList.add('evening');
+  else body.classList.add('night');
+
+  // 随机下雨 (15%概率，切换时判断)
+  if (Math.random() < 0.15) {
+    body.classList.add('raining');
+    if (state.breed === 'black' && state.breed) {
+      state.happy = Math.min(100, state.happy + 3);
+      updateBars();
+    }
+  }
+
+  updateCardboardBox();
+}
+
+function updateCardboardBox() {
+  const box = document.getElementById('cardboardBox');
+  const cat = document.getElementById('catContainer');
+  if (!box || !cat) return;
+  if (document.body.classList.contains('raining')) {
+    box.classList.add('show');
+    cat.style.opacity = '0.3';
+  } else {
+    box.classList.remove('show');
+    cat.style.opacity = '1';
+  }
+}
+
+function getTimeSlot() {
+  const h = new Date().getHours();
+  if (h >= 6 && h < 12) return 'morning';
+  if (h >= 12 && h < 18) return 'noon';
+  if (h >= 18 && h < 21) return 'evening';
+  return 'night';
+}
+
+// ============ 品种选择 ============
+function selectBreed(breedId) {
+  state.breed = breedId;
+  saveState();
+  document.getElementById('breedSelect').classList.add('hidden');
+  setTimeout(() => {
+    document.getElementById('breedSelect').style.display = 'none';
+    startGame();
+  }, 500);
+}
+
+function startGame() {
+  document.getElementById('mainApp').classList.add('active');
+  applyBreedStyle();
+  updateBars();
+  updateDressUpPanel();
+  renderDiary();
+  renderAchievements();
+  updateWeather();
+  updateCardboardBox();
+}
+
+function applyBreedStyle() {
+  if (!state.breed) return;
+  const cfg = BREED_CONFIG[state.breed];
+  const root = document.documentElement;
+  root.style.setProperty('--cat-color', cfg.color);
+  root.style.setProperty('--cat-stripe', cfg.stripe);
+  root.style.setProperty('--stripe-opacity', cfg.stripeOpacity);
+  
+  const head = document.getElementById('catHead');
+  if (cfg.spots) {
+    head.style.background = `radial-gradient(circle at 20% 30%, ${cfg.stripe} 8%, transparent 8%),
+      radial-gradient(circle at 70% 25%, #2c2c2c 6%, transparent 6%),
+      radial-gradient(circle at 50% 60%, ${cfg.stripe} 7%, transparent 7%),
+      ${cfg.color}`;
+  }
+}
+
+// ============ 进度条更新 ============
+function updateBars() {
+  state.hunger = Math.max(0, Math.min(100, state.hunger));
+  state.happy = Math.max(0, Math.min(100, state.happy));
+  
+  document.getElementById('hungerBar').style.width = state.hunger + '%';
+  document.getElementById('happyBar').style.width = state.happy + '%';
+  document.getElementById('hungerPercent').textContent = Math.round(state.hunger) + '%';
+  document.getElementById('happyPercent').textContent = Math.round(state.happy) + '%';
+  
+  // 猫咪表情
+  const cat = document.getElementById('catContainer');
+  cat.classList.remove('pleased');
+  if (state.happy >= 80) cat.classList.add('pleased');
+  
+  // 彩虹
+  const rainbow = document.getElementById('rainbowBg');
+  if (state.totalFeedCount >= 10) rainbow.style.display = 'block';
+  else rainbow.style.display = 'none';
+  
+  saveState();
+}
+
+// ============ 衰减 ============
+function decayStats() {
+  if (Date.now() - state.lastFeedTime > 30000) {
+    state.hunger = Math.max(0, state.hunger - 2);
+    state.happy = Math.max(0, state.happy - 3);
+    updateBars();
+    if (state.hunger < 20 && Math.random() < 0.3) {
+      showBubble('饿啦…😿');
+    }
+    // 长时间不喂，取消连续
+    if (Date.now() - state.lastFeedTime > 60000) {
+      state.consecutiveFeeds = 0;
+    }
+  }
+}
+
+// ============ 喂食 ============
+function feed(type) {
+  state.lastFeedTime = Date.now();
+  state.lastFeedType = type;
+  state.totalFeedCount++;
+  state.consecutiveFeeds++;
+  
+  const cfg = BREED_CONFIG[state.breed] || BREED_CONFIG['orange'];
+  const bonus = cfg.bonuses[type] || 8;
+  
+  // 黑猫夜晚/雨天加成
+  let extraBonus = 0;
+  if (state.breed === 'black' && cfg.nightBonus) {
+    const h = new Date().getHours();
+    if (h >= 21 || h < 6) extraBonus = 5;
+    if (document.body.classList.contains('raining')) extraBonus += 3;
+  }
+  
+  const totalBonus = bonus + extraBonus;
+  
+  switch(type) {
+    case 'fish':
+      state.hunger = Math.min(100, state.hunger + totalBonus * 1.2);
+      state.happy = Math.min(100, state.happy + totalBonus * 0.6);
+      state.feedCount++;
+      break;
+    case 'milk':
+      state.hunger = Math.min(100, state.hunger + totalBonus * 0.8);
+      state.happy = Math.min(100, state.happy + totalBonus * 0.8);
+      state.feedCount++;
+      break;
+    case 'pet':
+      state.happy = Math.min(100, state.happy + totalBonus * 1.2);
+      state.hunger = Math.min(100, state.hunger + totalBonus * 0.4);
+      state.petCount++;
+      state.feedCount++;
+      break;
+    case 'toy':
+      state.happy = Math.min(100, state.happy + totalBonus * 1.5);
+      state.hunger = Math.min(100, state.hunger + totalBonus * 0.3);
+      state.feedCount++;
+      break;
+    case 'can':
+      state.hunger = Math.min(100, state.hunger + totalBonus * 1.5);
+      state.happy = Math.min(100, state.happy + totalBonus * 0.5);
+      state.feedCount++;
+      break;
+  }
+  
+  updateBars();
+  
+  // 动画
+  const cat = document.getElementById('catContainer');
+  const animations = ['bouncing', 'rolling', 'wobbling', 'purring'];
+  const anim = animations[Math.floor(Math.random() * animations.length)];
+  cat.classList.add(anim);
+  setTimeout(() => cat.classList.remove(anim), 800);
+  
+  // 文字特效
+  const texts = {
+    fish: ['好吃好吃！🐟', '再来一条！', '喵呜～好鲜！'],
+    milk: ['咕噜咕噜～🥛', '甜甜的！', '牛奶最好喝！'],
+    pet: ['呼噜噜…💤', '好舒服～', '再摸摸嘛！'],
+    toy: ['抓住你啦！', '别跑！🪶', '好好玩！'],
+    can: ['大餐来啦！🥫', '太满足啦！', '这个最好吃！']
+  };
+  const txt = texts[type][Math.floor(Math.random() * texts[type].length)];
+  showTextEffect(txt);
+  
+  // 气泡
+  const bubbles = {
+    fish: ['好吃！', '再来！', '鲜～'],
+    milk: ['咕噜噜', '好喝！', '甜甜的'],
+    pet: ['呼噜噜…', '舒服～', '喵～'],
+    toy: ['抓住！', '好玩！', '别跑！'],
+    can: ['大满足！', '开饭啦！', '太好吃了']
+  };
+  const bub = bubbles[type][Math.floor(Math.random() * bubbles[type].length)];
+  showBubble(bub);
+  
+  // 爱心粒子
+  if (state.happy >= 70) spawnHearts(3);
+  
+  // 日记
+  addDiaryEntry(type);
+  
+  // 成就检查
+  checkAchievements();
+  
+  // 时间段记录
+  const slot = getTimeSlot();
+  if (!state.timeSlotsFed.includes(slot)) {
+    state.timeSlotsFed.push(slot);
+  }
+  
+  // 小游戏触发
+  if (state.happy >= 90 && Math.random() < 0.15) {
+    spawnToyBall();
+  }
+  
+  updateDressUpPanel();
+  saveState();
+}
+
+// ============ 气泡 ============
+function showBubble(text) {
+  const area = document.getElementById('catArea');
+  const existing = area.querySelector('.speech-bubble');
+  if (existing) existing.remove();
+  
+  const bubble = document.createElement('div');
+  bubble.className = 'speech-bubble';
+  bubble.textContent = text;
+  area.appendChild(bubble);
+  setTimeout(() => bubble.remove(), 2200);
+}
+
+// ============ 文字特效 ============
+function showTextEffect(text) {
+  const area = document.getElementById('catArea');
+  const el = document.createElement('div');
+  el.className = 'text-effect';
+  el.textContent = text;
+  el.style.left = (30 + Math.random() * 40) + '%';
+  el.style.top = (20 + Math.random() * 30) + '%';
+  area.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+// ============ 爱心粒子 ============
+function spawnHearts(count) {
+  const area = document.getElementById('catArea');
+  for (let i = 0; i < count; i++) {
+    const heart = document.createElement('div');
+    heart.className = 'heart-particle';
+    heart.textContent = ['❤️','💕','💖','💗','🧡'][Math.floor(Math.random()*5)];
+    heart.style.left = (35 + Math.random() * 30) + '%';
+    heart.style.top = (25 + Math.random() * 20) + '%';
+    heart.style.setProperty('--dx', (Math.random() - 0.5) * 120 + 'px');
+    heart.style.setProperty('--dy', -(40 + Math.random() * 60) + 'px');
+    heart.style.animationDelay = (Math.random() * 0.3) + 's';
+    area.appendChild(heart);
+    setTimeout(() => heart.remove(), 2000);
+  }
+}
+
+// ============ 日记 ============
+function addDiaryEntry(type) {
+  const cfg = BREED_CONFIG[state.breed];
+  const style = cfg ? cfg.diaryStyle : '可爱';
+  const diaryTexts = {
+    fish: [`🐟 今天吃到了小鱼干，${style}的猫咪表示很满意～`, `🐟 小鱼干脆脆的，好好吃！喵生幸福！`],
+    milk: [`🥛 喝了一大碗牛奶，${style}地舔了舔嘴巴～`, `🥛 牛奶香香的，喝完想睡觉…`],
+    pet: [`🤚 被摸头了！${style}的猫咪发出呼噜噜的声音～`, `🤚 摸摸头最舒服了，人类的手好温暖～`],
+    toy: [`🪶 逗猫棒好好玩！${style}地跳来跳去～`, `🪶 今天运动量达标！抓住了逗猫棒！`],
+    can: [`🥫 开罐头啦！${style}的猫咪开心得尾巴都翘起来了～`, `🥫 罐头的香味飘满整个房间，太幸福了！`]
+  };
+  const texts = diaryTexts[type];
+  const text = texts[Math.floor(Math.random() * texts.length)];
+  const entry = {
+    time: new Date().toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'}),
+    text: text
+  };
+  state.diary.unshift(entry);
+  if (state.diary.length > 20) state.diary.pop();
+  saveState();
+  renderDiary();
+}
+
+function renderDiary() {
+  const list = document.getElementById('diaryList');
+  if (state.diary.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:#a08860;padding:20px;">还没有日记哦～<br>快去喂猫咪吧！🐱</div>';
+    return;
+  }
+  const colors = ['#f4a460','#e0893e','#f8c8d8','#87ceeb','#c9b1d9'];
+  list.innerHTML = state.diary.map((e, i) => {
+    const c = colors[i % colors.length];
+    return `<div class="diary-entry" style="border-left: 4px solid ${c};">
+      <small style="color:#a08860;">🕐 ${e.time}</small><br>${e.text}
+    </div>`;
+  }).join('');
+}
+
+function toggleDiary() {
+  document.getElementById('diaryPanel').classList.toggle('open');
+}
+
+// ============ 换装 ============
+function updateDressUpPanel() {
+  const thresholds = { bow: 5, hat: 10, scarf: 15, earband: 20, sunglasses: 25 };
+  const ids = { bow: 'diBow', hat: 'diHat', scarf: 'diScarf', earband: 'diEarband', sunglasses: 'diSunglasses' };
+  
+  for (const [key, threshold] of Object.entries(thresholds)) {
+    const el = document.getElementById(ids[key]);
+    if (!el) continue;
+    if (state.totalFeedCount >= threshold) {
+      el.classList.remove('locked');
+    } else {
+      el.classList.add('locked');
+    }
+    if (state.accessories[key]) {
+      el.classList.add('active');
+    } else {
+      el.classList.remove('active');
+    }
+  }
+}
+
+function toggleDressUp() {
+  document.getElementById('dressupPanel').classList.toggle('open');
+}
+
+function toggleAccessory(type) {
+  const thresholds = { bow: 5, hat: 10, scarf: 15, earband: 20, sunglasses: 25 };
+  if (state.totalFeedCount < thresholds[type]) {
+    showBubble('还没解锁呢～需要喂食' + thresholds[type] + '次');
+    return;
+  }
+  state.accessories[type] = !state.accessories[type];
+  
+  const accMap = { bow: 'accBow', hat: 'accHat', scarf: 'accScarf', earband: 'accEarband', sunglasses: 'accSunglasses' };
+  const el = document.getElementById(accMap[type]);
+  if (el) el.style.display = state.accessories[type] ? 'block' : 'none';
+  
+  updateDressUpPanel();
+  
+  // 检查成就
+  const accCount = Object.values(state.accessories).filter(v => v).length;
+  if (accCount >= 2) unlockAchievement('two_accessories');
+  
+  saveState();
+}
+
+// 同步配饰显示
+function syncAccessories() {
+  for (const [key, val] of Object.entries(state.accessories)) {
+    const accMap = { bow: 'accBow', hat: 'accHat', scarf: 'accScarf', earband: 'accEarband', sunglasses: 'accSunglasses' };
+    const el = document.getElementById(accMap[key]);
+    if (el) el.style.display = val ? 'block' : 'none';
+  }
+}
+
+// ============ 成就 ============
+function checkAchievements() {
+  if (state.totalFeedCount >= 1) unlockAchievement('first_feed');
+  if (state.consecutiveFeeds >= 7) unlockAchievement('consecutive_7');
+  if (state.petCount >= 100) unlockAchievement('pet_100');
+  if (state.fishCaughtTotal >= 50) unlockAchievement('fish_50');
+  if (state.timeSlotsFed.length >= 4) unlockAchievement('all_timeslots');
+  
+  const accCount = Object.values(state.accessories).filter(v => v).length;
+  if (accCount >= 2) unlockAchievement('two_accessories');
+  
+  if (state.giftsCollected.length >= 5) unlockAchievement('gifts_5');
+  
+  // 全成就检查
+  const allIds = ACHIEVEMENTS.filter(a => a.id !== 'all_achievements').map(a => a.id);
+  const allUnlocked = allIds.every(id => state.achievements[id]);
+  if (allUnlocked) unlockAchievement('all_achievements');
+}
+
+function unlockAchievement(id) {
+  if (state.achievements[id]) return;
+  state.achievements[id] = Date.now();
+  saveState();
+  
+  const ach = ACHIEVEMENTS.find(a => a.id === id);
+  if (!ach) return;
+  
+  // Toast
+  const toast = document.createElement('div');
+  toast.className = 'ach-unlock-toast';
+  toast.innerHTML = `${ach.icon} 解锁成就：<b>${ach.name}</b><br><small>${ach.desc}</small>`;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
+  
+  // 全成就庆祝
+  if (id === 'all_achievements') {
+    spawnConfetti();
+  }
+  
+  renderAchievements();
+}
+
+function renderAchievements() {
+  const list = document.getElementById('achList');
+  list.innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = !!state.achievements[a.id];
+    return `<div class="ach-item${unlocked ? '' : ' locked'}">
+      <span class="ach-stamp">${unlocked ? a.icon : '🔒'}</span>
+      <div><b>${a.name}</b><br><small>${a.desc}</small></div>
+      ${unlocked ? '<span style="margin-left:auto;">✅</span>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function toggleAchievements() {
+  const panel = document.getElementById('achPanel');
+  const overlay = document.getElementById('achOverlay');
+  const isOpen = panel.classList.contains('open');
+  if (isOpen) {
+    panel.classList.remove('open');
+    overlay.classList.remove('show');
+  } else {
+    renderAchievements();
+    panel.classList.add('open');
+    overlay.classList.add('show');
+  }
+}
+
+// ============ 全成就撒纸 ============
+function spawnConfetti() {
+  const container = document.createElement('div');
+  container.className = 'confetti-container';
+  document.body.appendChild(container);
+  
+  const items = ['🎉','🎊','✨','🌟','💫','🎀','🏆','👑','🐾','❤️','🧡','💛','💚','💙','💜'];
+  for (let i = 0; i < 50; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = items[Math.floor(Math.random() * items.length)];
+    c.style.left = Math.random() * 100 + '%';
+    c.style.animationDuration = (2 + Math.random() * 3) + 's';
+    c.style.animationDelay = Math.random() * 1.5 + 's';
+    c.style.fontSize = (18 + Math.random() * 30) + 'px';
+    container.appendChild(c);
+  }
+  setTimeout(() => container.remove(), 5000);
+}
+
+// ============ 小游戏 ============
+function spawnToyBall() {
+  const area = document.getElementById('catArea');
+  const existing = area.querySelector('.toy-ball');
+  if (existing) return;
+  
+  const ball = document.createElement('div');
+  ball.className = 'toy-ball';
+  ball.textContent = '⚽';
+  ball.style.left = (40 + Math.random() * 20) + '%';
+  ball.style.bottom = '20px';
+  ball.onclick = startMinigame;
+  area.appendChild(ball);
+  setTimeout(() => ball.remove(), 8000);
+}
+
+let mgState = { score: 0, missed: 0, active: false, catX: 50, fishInterval: null, fishElements: [], catSpeed: 0.4 };
+
+function startMinigame() {
+  // 移除玩具球
+  const ball = document.querySelector('.toy-ball');
+  if (ball) ball.remove();
+  
+  mgState = { score: 0, missed: 0, active: true, catX: 50, fishInterval: null, fishElements: [], catSpeed: 0.4 };
+  
+  // 不同品种速度
+  if (state.breed === 'cow') mgState.catSpeed = 0.55;
+  else if (state.breed === 'orange') mgState.catSpeed = 0.35;
+  
+  document.getElementById('minigameOverlay').classList.add('active');
+  document.getElementById('mgScore').textContent = '🐟 0 / 10';
+  document.getElementById('mgCat').style.left = '50%';
+  
+  // 清除旧鱼
+  document.querySelectorAll('.minigame-fish').forEach(f => f.remove());
+  
+  // 开始生成鱼
+  mgState.fishInterval = setInterval(spawnFish, 800);
+  
+  // 键盘控制
+  document.addEventListener('keydown', handleMinigameKey);
+  
+  // 触摸控制
+  const area = document.getElementById('minigameArea');
+  area.addEventListener('touchmove', handleMinigameTouch);
+  area.addEventListener('mousemove', handleMinigameMouse);
+}
+
+function handleMinigameKey(e) {
+  if (!mgState.active) return;
+  if (e.key === 'ArrowLeft' || e.key === 'a') mgState.catX = Math.max(5, mgState.catX - 8);
+  if (e.key === 'ArrowRight' || e.key === 'd') mgState.catX = Math.min(95, mgState.catX + 8);
+  document.getElementById('mgCat').style.left = mgState.catX + '%';
+}
+
+function handleMinigameTouch(e) {
+  if (!mgState.active) return;
+  e.preventDefault();
+  const area = document.getElementById('minigameArea');
+  const rect = area.getBoundingClientRect();
+  const x = ((e.touches[0].clientX - rect.left) / rect.width) * 100;
+  mgState.catX = Math.max(5, Math.min(95, x));
+  document.getElementById('mgCat').style.left = mgState.catX + '%';
+}
+
+function handleMinigameMouse(e) {
+  if (!mgState.active) return;
+  const area = document.getElementById('minigameArea');
+  const rect = area.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * 100;
+  mgState.catX = Math.max(5, Math.min(95, x));
+  document.getElementById('mgCat').style.left = mgState.catX + '%';
+}
+
+function spawnFish() {
+  if (!mgState.active) return;
+  const area = document.getElementById('minigameArea');
+  const fish = document.createElement('div');
+  fish.className = 'minigame-fish';
+  fish.textContent = '🐟';
+  fish.style.left = (5 + Math.random() * 90) + '%';
+  fish.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+  fish.dataset.left = fish.style.left;
+  
+  area.appendChild(fish);
+  mgState.fishElements.push(fish);
+  
+  // 碰撞检测
+  const checkInterval = setInterval(() => {
+    if (!mgState.active) { clearInterval(checkInterval); return; }
+    const fishRect = fish.getBoundingClientRect();
+    const catEl = document.getElementById('mgCat');
+    const catRect = catEl.getBoundingClientRect();
+    
+    if (fishRect.bottom >= catRect.top && fishRect.bottom <= catRect.bottom + 30 &&
+        Math.abs(fishRect.left + fishRect.width/2 - catRect.left - catRect.width/2) < 50) {
+      // 接住
+      fish.remove();
+      clearInterval(checkInterval);
+      mgState.fishElements = mgState.fishElements.filter(f => f !== fish);
+      mgState.score++;
+      state.fishCaughtTotal++;
+      document.getElementById('mgScore').textContent = '🐟 ' + mgState.score + ' / 10';
+      
+      if (mgState.score >= 10) {
+        endMinigame(true);
+      }
+    }
+    
+    if (fishRect.top > window.innerHeight) {
+      // 错过
+      fish.remove();
+      clearInterval(checkInterval);
+      mgState.fishElements = mgState.fishElements.filter(f => f !== fish);
+      mgState.missed++;
+      if (mgState.missed >= 3) {
+        endMinigame(false);
+      }
+    }
+  }, 100);
+}
+
+function endMinigame(won) {
+  mgState.active = false;
+  clearInterval(mgState.fishInterval);
+  document.removeEventListener('keydown', handleMinigameKey);
+  
+  // 清除所有鱼
+  document.querySelectorAll('.minigame-fish').forEach(f => f.remove());
+  mgState.fishElements = [];
+  
+  setTimeout(() => {
+    document.getElementById('minigameOverlay').classList.remove('active');
+    if (won) {
+      showBubble('太厉害了！🏆');
+      state.happy = Math.min(100, state.happy + 20);
+      updateBars();
+    } else {
+      showBubble('下次加油哦～💪');
+    }
+    
+    checkAchievements();
+    saveState();
+  }, 500);
+}
+
+function closeMinigame() {
+  mgState.active = false;
+  clearInterval(mgState.fishInterval);
+  document.removeEventListener('keydown', handleMinigameKey);
+  document.querySelectorAll('.minigame-fish').forEach(f => f.remove());
+  mgState.fishElements = [];
+  document.getElementById('minigameOverlay').classList.remove('active');
+  saveState();
+}
+
+// ============ 身体互动 ============
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const catContainer = document.getElementById('catContainer');
+    if (catContainer) {
+      catContainer.addEventListener('click', function(e) {
+        // 判断点击位置
+        const rect = this.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const w = rect.width;
+        const h = rect.height;
+        
+        // 头部区域 (上部分)
+        if (y < h * 0.35) {
+          // 耳朵 (顶部两侧)
+          if (x < w * 0.3 || x > w * 0.7) {
+            handleBodyClick('ear');
+          }
+          // 胡须 (中间偏上)
+          else if (y > h * 0.15 && y < h * 0.35) {
+            handleBodyClick('whisker');
+          }
+        }
+        // 身体中部 (肚子)
+        else if (y >= h * 0.35 && y < h * 0.7) {
+          handleBodyClick('belly');
+        }
+        // 下部 (尾巴)
+        else {
+          handleBodyClick('tail');
+        }
+      });
+    }
+  }, 1000);
+});
+
+function handleBodyClick(part) {
+  const cfg = BREED_CONFIG[state.breed] || BREED_CONFIG['orange'];
+  
+  switch(part) {
+    case 'belly':
+      showBubble('咕噜噜～😊');
+      state.happy = Math.min(100, state.happy + 5);
+      break;
+    case 'tail':
+      showBubble(cfg.tailReaction || '喵！！😾');
+      // 炸毛动画
+      const cat = document.getElementById('catContainer');
+      cat.classList.add('bouncing');
+      setTimeout(() => cat.classList.remove('bouncing'), 500);
+      state.happy = Math.max(0, state.happy - 2);
+      break;
+    case 'whisker':
+      showBubble('？😲');
+      state.happy = Math.min(100, state.happy + 3);
+      break;
+    case 'ear':
+      showBubble('🎵～');
+      state.happy = Math.min(100, state.happy + 4);
+      break;
+  }
+  updateBars();
+  saveState();
+}
+
+// ============ 访客系统 ============
+const VISITOR_TYPES = [
+  { emoji: '🐦', name: '小鸟', gift: '🪶', stayMin: 10, stayMax: 15 },
+  { emoji: '🐭', name: '小老鼠', gift: '🧀', stayMin: 10, stayMax: 15 },
+  { emoji: '🦋', name: '小蝴蝶', gift: '🌸', stayMin: 10, stayMax: 15 },
+  { emoji: '🐿️', name: '小松鼠', gift: '🌰', stayMin: 10, stayMax: 15 },
+  { emoji: '🐸', name: '小青蛙', gift: '🍀', stayMin: 10, stayMax: 15 },
+];
+
+function trySpawnVisitor() {
+  if (document.querySelector('.visitor')) return;
+  if (Math.random() > 0.2) return; // 20%概率
+  
+  const vType = VISITOR_TYPES[Math.floor(Math.random() * VISITOR_TYPES.length)];
+  const area = document.getElementById('catArea');
+  
+  const visitor = document.createElement('div');
+  visitor.className = 'visitor';
+  visitor.textContent = vType.emoji;
+  visitor.style.top = (10 + Math.random() * 30) + '%';
+  
+  // 随机左侧或右侧
+  if (Math.random() > 0.5) {
+    visitor.style.right = '10px';
+    visitor.style.left = 'auto';
+  } else {
+    visitor.style.left = '10px';
+    visitor.style.right = 'auto';
+  }
+  
+  visitor.onclick = function() {
+    if (visitor.classList.contains('leaving')) return;
+    state.happy = Math.min(100, state.happy + 10);
+    updateBars();
+    
+    // 收集礼物
+    if (!state.giftsCollected.includes(vType.gift)) {
+      state.giftsCollected.push(vType.gift);
+    }
+    
+    // 留下礼物图标
+    const gift = document.createElement('div');
+    gift.className = 'gift-icon';
+    gift.textContent = vType.gift;
+    gift.style.left = visitor.style.left || visitor.style.right;
+    gift.style.top = visitor.style.top;
+    area.appendChild(gift);
+    setTimeout(() => gift.remove(), 5000);
+    
+    showBubble('收到了' + vType.name + '的礼物！🎁');
+    
+    checkAchievements();
+    saveState();
+    visitor.classList.add('leaving');
+    setTimeout(() => visitor.remove(), 500);
+  };
+  
+  area.appendChild(visitor);
+  
+  // 自动离开
+  const stayTime = (vType.stayMin + Math.random() * (vType.stayMax - vType.stayMin)) * 1000;
+  setTimeout(() => {
+    if (visitor.parentNode) {
+      visitor.classList.add('leaving');
+      setTimeout(() => visitor.remove(), 500);
+    }
+  }, stayTime);
+  
+  // 猫咪好奇反应
+  const cat = document.getElementById('catContainer');
+  cat.classList.add('wobbling');
+  setTimeout(() => cat.classList.remove('wobbling'), 400);
+  showBubble('？👀');
+}
+
+// ============ 房间装饰系统 ============
+const ROOM_ITEMS = {
+  wallpaper: [
+    { id: 'wall_default', emoji: '⬜', name: '默认', style: { bg: '#fef9e7', img: 'none' } },
+    { id: 'wall_dots', emoji: '🔵', name: '波点', style: { bg: '#fff8e1', img: 'radial-gradient(circle, #d4b896 1px, transparent 1px)', imgSize: '20px 20px' } },
+    { id: 'wall_stripes', emoji: '📏', name: '条纹', style: { bg: '#fef9e7', img: 'repeating-linear-gradient(0deg, transparent, transparent 14px, #e8d5c4 14px, #e8d5c4 15px)' } },
+    { id: 'wall_flowers', emoji: '🌸', name: '小花朵', style: { bg: '#fff0f5', img: 'radial-gradient(circle, #f8c8d8 3px, transparent 3px), radial-gradient(circle, #f8c8d8 3px, transparent 3px)', imgSize: '30px 30px', imgPos: '0 0, 15px 15px' } },
+    { id: 'wall_stars', emoji: '⭐', name: '星空', style: { bg: '#1a1a3e', img: 'radial-gradient(circle, #ffd700 1px, transparent 1px)', imgSize: '25px 25px' } },
+    { id: 'wall_wood', emoji: '🪵', name: '木纹', style: { bg: '#deb887', img: 'repeating-linear-gradient(90deg, #c4a06a 0px, #c4a06a 1px, transparent 1px, transparent 8px)' } },
+  ],
+  floor: [
+    { id: 'floor_default', emoji: '🟫', name: '木地板', color: '#d4a76a', pattern: 'none' },
+    { id: 'floor_tile', emoji: '🔲', name: '瓷砖', color: '#e8e0d0', pattern: 'repeating-linear-gradient(90deg, #d0c8b8 0px, #d0c8b8 1px, transparent 1px, transparent 40px), repeating-linear-gradient(0deg, #d0c8b8 0px, #d0c8b8 1px, transparent 1px, transparent 40px)' },
+    { id: 'floor_grass', emoji: '🌿', name: '草地', color: '#90c695', pattern: 'none' },
+    { id: 'floor_carpet', emoji: '🧶', name: '地毯', color: '#c9a0dc', pattern: 'none' },
+  ],
+  furniture: [
+    { id: 'bed_round', emoji: '🛏️', name: '圆形猫窝', catInteract: 'sleep' },
+    { id: 'bed_box', emoji: '📦', name: '纸箱窝', catInteract: 'hide' },
+    { id: 'mat', emoji: '🧘', name: '小垫子', catInteract: 'sit' },
+    { id: 'tree', emoji: '🌳', name: '猫爬架', catInteract: 'climb' },
+    { id: 'table', emoji: '🪑', name: '小桌子' },
+  ],
+  toys: [
+    { id: 'yarn', emoji: '🧶', name: '毛线球', catInteract: 'play' },
+    { id: 'mouse_toy', emoji: '🐭', name: '小老鼠玩具', catInteract: 'chase' },
+    { id: 'feather', emoji: '🪶', name: '羽毛棒' },
+    { id: 'bell', emoji: '🔔', name: '铃铛球', catInteract: 'play' },
+  ],
+  decor: [
+    { id: 'plant', emoji: '🪴', name: '盆栽' },
+    { id: 'fishbowl', emoji: '🐠', name: '小鱼缸' },
+    { id: 'frame', emoji: '🖼️', name: '相框' },
+    { id: 'lights', emoji: '💡', name: '小灯串' },
+    { id: 'rug', emoji: '🟫', name: '地毯块' },
+  ]
+};
+
+let roomDragging = null;
+let roomDragOffset = { x: 0, y: 0 };
+
+function openRoom() {
+  document.getElementById('roomOverlay').classList.add('active');
+  initRoomTools();
+  renderRoomFurniture();
+  updateFurnitureCount();
+  applyRoomStyle();
+  startRoomCatAI();
+  
+  // 全局鼠标事件
+  document.addEventListener('mousemove', handleRoomDrag);
+  document.addEventListener('mouseup', handleRoomDrop);
+  document.addEventListener('touchmove', handleRoomTouchDrag);
+  document.addEventListener('touchend', handleRoomDrop);
+}
+
+function closeRoom() {
+  document.getElementById('roomOverlay').classList.remove('active');
+  stopRoomCatAI();
+  document.removeEventListener('mousemove', handleRoomDrag);
+  document.removeEventListener('mouseup', handleRoomDrop);
+  document.removeEventListener('touchmove', handleRoomTouchDrag);
+  document.removeEventListener('touchend', handleRoomDrop);
+  saveState();
+}
+
+function initRoomTools() {
+  // 壁纸
+  const wpItems = document.getElementById('wallpaperItems');
+  wpItems.innerHTML = ROOM_ITEMS.wallpaper.map(w => 
+    `<div class="room-tool-item" onclick="applyWallpaper('${w.id}')" title="${w.name}">${w.emoji}</div>`
+  ).join('');
+  
+  // 地板
+  const flItems = document.getElementById('floorItems');
+  flItems.innerHTML = ROOM_ITEMS.floor.map(f =>
+    `<div class="room-tool-item" onclick="applyFloor('${f.id}')" title="${f.name}">${f.emoji}</div>`
+  ).join('');
+  
+  // 家具
+  const fuItems = document.getElementById('furnitureItems');
+  fuItems.innerHTML = ROOM_ITEMS.furniture.map(f =>
+    `<div class="room-tool-item" onclick="addFurniture('furniture', '${f.id}')" title="${f.name}">${f.emoji}</div>`
+  ).join('');
+  
+  // 玩具
+  const tyItems = document.getElementById('toyItems');
+  tyItems.innerHTML = ROOM_ITEMS.toys.map(t =>
+    `<div class="room-tool-item" onclick="addFurniture('toys', '${t.id}')" title="${t.name}">${t.emoji}</div>`
+  ).join('');
+  
+  // 摆件
+  const dcItems = document.getElementById('decorItems');
+  dcItems.innerHTML = ROOM_ITEMS.decor.map(d =>
+    `<div class="room-tool-item" onclick="addFurniture('decor', '${d.id}')" title="${d.name}">${d.emoji}</div>`
+  ).join('');
+}
+
+function applyWallpaper(id) {
+  const wp = ROOM_ITEMS.wallpaper.find(w => w.id === id);
+  if (!wp) return;
+  state.roomWallpaper = id;
+  applyRoomStyle();
+  saveState();
+}
+
+function applyFloor(id) {
+  const fl = ROOM_ITEMS.floor.find(f => f.id === id);
+  if (!fl) return;
+  state.roomFloorColor = fl.color;
+  state.roomFloorPattern = fl.pattern;
+  applyRoomStyle();
+  saveState();
+}
+
+function applyRoomStyle() {
+  const area = document.getElementById('roomArea');
+  const floor = area.querySelector('.room-floor');
+  
+  // 壁纸
+  const wp = ROOM_ITEMS.wallpaper.find(w => w.id === (state.roomWallpaper || 'wall_default'));
+  if (wp) {
+    area.style.background = wp.style.bg;
+    if (wp.style.img && wp.style.img !== 'none') {
+      area.style.backgroundImage = wp.style.img;
+      area.style.backgroundSize = wp.style.imgSize || 'auto';
+      if (wp.style.imgPos) area.style.backgroundPosition = wp.style.imgPos;
+    } else {
+      area.style.backgroundImage = 'none';
+    }
+  }
+  
+  // 地板
+  floor.style.background = state.roomFloorColor || '#d4a76a';
+  if (state.roomFloorPattern && state.roomFloorPattern !== 'none') {
+    floor.style.backgroundImage = state.roomFloorPattern;
+  } else {
+    floor.style.backgroundImage = 'none';
+  }
+}
+
+function addFurniture(category, itemId) {
+  if (state.roomFurniture.length >= 15) {
+    showBubble('房间满了！最多放15个～');
+    return;
+  }
+  
+  let itemData = null;
+  for (const cat of ['furniture', 'toys', 'decor']) {
+    const found = ROOM_ITEMS[cat].find(i => i.id === itemId);
+    if (found) { itemData = { ...found, category: cat }; break; }
+  }
+  if (!itemData) return;
+  
+  const area = document.getElementById('roomArea');
+  const rect = area.getBoundingClientRect();
+  
+  const newItem = {
+    id: Date.now().toString(),
+    type: itemId,
+    emoji: itemData.emoji,
+    name: itemData.name,
+    catInteract: itemData.catInteract || null,
+    x: rect.width / 2 - 30,
+    y: rect.height / 2 - 40
+  };
+  
+  state.roomFurniture.push(newItem);
+  renderRoomFurniture();
+  updateFurnitureCount();
+  saveState();
+}
+
+function renderRoomFurniture() {
+  const area = document.getElementById('roomArea');
+  // 移除旧家具
+  area.querySelectorAll('.room-furniture').forEach(el => el.remove());
+  
+  state.roomFurniture.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'room-furniture';
+    el.textContent = item.emoji;
+    el.style.left = item.x + 'px';
+    el.style.top = item.y + 'px';
+    el.dataset.id = item.id;
+    el.title = item.name + ' (拖拽移动，双击回收)';
+    
+    el.addEventListener('mousedown', (e) => startRoomDrag(e, item.id, el));
+    el.addEventListener('touchstart', (e) => startRoomDrag(e, item.id, el));
+    el.addEventListener('dblclick', () => removeFurniture(item.id));
+    
+    area.appendChild(el);
+  });
+}
+
+function startRoomDrag(e, itemId, el) {
+  e.preventDefault();
+  roomDragging = itemId;
+  el.classList.add('dragging');
+  
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  
+  roomDragOffset = {
+    x: clientX - parseInt(el.style.left),
+    y: clientY - parseInt(el.style.top)
+  };
+}
+
+function handleRoomDrag(e) {
+  if (!roomDragging) return;
+  const el = document.querySelector(`.room-furniture[data-id="${roomDragging}"]`);
+  if (!el) return;
+  
+  const area = document.getElementById('roomArea');
+  const rect = area.getBoundingClientRect();
+  const x = e.clientX - roomDragOffset.x;
+  const y = e.clientY - roomDragOffset.y;
+  
+  el.style.left = Math.max(0, Math.min(rect.width - 40, x)) + 'px';
+  el.style.top = Math.max(0, Math.min(rect.height - 60, y)) + 'px';
+}
+
+function handleRoomTouchDrag(e) {
+  if (!roomDragging) return;
+  const el = document.querySelector(`.room-furniture[data-id="${roomDragging}"]`);
+  if (!el) return;
+  
+  const area = document.getElementById('roomArea');
+  const rect = area.getBoundingClientRect();
+  const x = e.touches[0].clientX - roomDragOffset.x;
+  const y = e.touches[0].clientY - roomDragOffset.y;
+  
+  el.style.left = Math.max(0, Math.min(rect.width - 40, x)) + 'px';
+  el.style.top = Math.max(0, Math.min(rect.height - 60, y)) + 'px';
+}
+
+function handleRoomDrop(e) {
+  if (!roomDragging) return;
+  const el = document.querySelector(`.room-furniture[data-id="${roomDragging}"]`);
+  if (el) {
+    el.classList.remove('dragging');
+    const item = state.roomFurniture.find(f => f.id === roomDragging);
+    if (item) {
+      item.x = parseInt(el.style.left);
+      item.y = parseInt(el.style.top);
+    }
+  }
+  roomDragging = null;
+  saveState();
+}
+
+function removeFurniture(id) {
+  state.roomFurniture = state.roomFurniture.filter(f => f.id !== id);
+  renderRoomFurniture();
+  updateFurnitureCount();
+  saveState();
+}
+
+function updateFurnitureCount() {
+  document.getElementById('furnitureCount').textContent = 
+    `家具: ${state.roomFurniture.length}/15`;
+}
+
+// 猫咪房间AI
+let roomCatTimer = null;
+function startRoomCatAI() {
+  stopRoomCatAI();
+  roomCatTimer = setInterval(moveRoomCat, 3000);
+  moveRoomCat();
+}
+
+function stopRoomCatAI() {
+  if (roomCatTimer) clearInterval(roomCatTimer);
+  roomCatTimer = null;
+}
+
+function moveRoomCat() {
+  const cat = document.getElementById('roomCat');
+  if (!cat) return;
+  
+  const area = document.getElementById('roomArea');
+  const rect = area.getBoundingClientRect();
+  const maxX = rect.width - 60;
+  
+  // 检查是否有可互动的家具
+  const interactables = state.roomFurniture.filter(f => {
+    const itemData = findRoomItemData(f.type);
+    return itemData && itemData.catInteract;
+  });
+  
+  if (interactables.length > 0 && Math.random() < 0.5) {
+    // 去互动
+    const target = interactables[Math.floor(Math.random() * interactables.length)];
+    cat.style.left = Math.max(0, Math.min(maxX, target.x - 20)) + 'px';
+    
+    const itemData = findRoomItemData(target.type);
+    if (itemData && itemData.catInteract === 'sleep') {
+      cat.style.bottom = '75px';
+      cat.textContent = '😴';
+      setTimeout(() => { cat.textContent = '🐱'; cat.style.bottom = '65px'; }, 2000);
+    } else if (itemData && itemData.catInteract === 'climb') {
+      cat.style.bottom = '120px';
+      cat.textContent = '😸';
+      setTimeout(() => { cat.textContent = '🐱'; cat.style.bottom = '65px'; }, 2000);
+    } else if (itemData && (itemData.catInteract === 'play' || itemData.catInteract === 'chase')) {
+      cat.textContent = '😼';
+      setTimeout(() => { cat.textContent = '🐱'; }, 1500);
+    }
+  } else {
+    // 随机走动
+    const newX = Math.random() * maxX;
+    cat.style.left = newX + 'px';
+    cat.style.bottom = '65px';
+    cat.textContent = '🐱';
+  }
+}
+
+function findRoomItemData(type) {
+  for (const cat of ['furniture', 'toys', 'decor']) {
+    const found = ROOM_ITEMS[cat].find(i => i.id === type);
+    if (found) return found;
+  }
+  return null;
+}
+
+// ============ 初始化 ============
+window.addEventListener('DOMContentLoaded', () => {
+  init();
+  syncAccessories();
+  updateDressUpPanel();
+  if (state.breed) {
+    applyBreedStyle();
+  }
+});
+
+// 页面关闭时保存
+window.addEventListener('beforeunload', saveState);
+</script>
+</body>
+</html>
